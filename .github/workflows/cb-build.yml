@@ -34,8 +34,6 @@ concurrency:
 jobs:
   # Build job
   build:
-    # delete or comment out the "if" line below to enable this github action.
-    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
