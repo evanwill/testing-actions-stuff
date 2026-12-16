@@ -13,8 +13,8 @@ name: Deploy Jekyll site to Pages
 
 on:
   # Runs on pushes targeting the default branch
-  #push:
-  #  branches: ["main"]
+  # remove the comment (#) in front of push: to use this action
+  #push: { branches: ["main"] }
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
