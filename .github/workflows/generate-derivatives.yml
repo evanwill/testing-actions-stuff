@@ -1,0 +1,50 @@
+name: Generate object derivatives
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: derivatives-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+
+      - name: Install ImageMagick and Ghostscript
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick ghostscript
+
+      - name: Generate derivatives
+        run: |
+          bundle exec rake generate_derivatives | tee "$RUNNER_TEMP/generate-derivatives.log"
+          # The Rake task reports individual failures without returning a nonzero exit code.
+          if grep -Eq '^Error (creating|optimizing) ' "$RUNNER_TEMP/generate-derivatives.log"; then
+            echo "::error::Derivative generation reported errors; no changes will be committed."
+            exit 1
+          fi
+
+      - name: Commit and push generated files
+        run: |
+          git add -f -- objects/small objects/thumbs objects/object_list.csv
+          if git diff --cached --quiet; then
+            echo "No generated files changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Generate object derivatives"
+          git push origin "HEAD:$GITHUB_REF"
